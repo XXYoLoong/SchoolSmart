@@ -39,15 +39,25 @@ export default struct CampusEnvMonitor {
     { name: "图书馆", temperature: 0, humidity: 0, co2Level: 0, fireDetected: false, smokeDetected: false }
   ]
 
-  // 生命周期方法，当组件即将出现在页面上时调用
-  aboutToAppear(){
-    // 启动自动刷新功能，定期更新环境监测数据
-    this.startAutoRefresh();
+  private refreshTimer: number = -1;
+
+  aboutToDisappear(): void {
+    this.stopAutoRefresh();
+  }
+
+  private stopAutoRefresh(): void {
+    if (this.refreshTimer !== -1) {
+      clearInterval(this.refreshTimer);
+      this.refreshTimer = -1;
+    }
   }
 
   // 自动刷新方法，使用定时器每隔3000毫秒（3秒）刷新数据
-  startAutoRefresh() {
-    setInterval(() => {
+  private startAutoRefresh(): void {
+    if (this.refreshTimer !== -1) {
+      return;
+    }
+    this.refreshTimer = setInterval(() => {
       // 调用 fetchSensorData 方法来获取新的传感器数据
       this.fetchSensorData();
     }, 3000);
@@ -169,6 +179,13 @@ export default struct CampusEnvMonitor {
     .height("100%")   // 主容器高度占满屏幕
     .backgroundColor("#ffffffff") // 设置背景色
     .padding(15)      // 主容器内边距
+    .onVisibleAreaChange([0.0], (isVisible: boolean, _ratio: number) => {
+      if (isVisible) {
+        this.startAutoRefresh();
+      } else {
+        this.stopAutoRefresh();
+      }
+    })
   }
 
   // 方法：fetchSensorData 模拟获取各个地点的传感器数据，并更新状态
